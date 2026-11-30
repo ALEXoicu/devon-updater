@@ -25,7 +25,9 @@ while read -r line; do
   esac
 done < "$here/config.fragment"
 rel=$("${M[@]}" -s kernelrelease)
-[ "$rel" = "$KERNEL_RELEASE_PREFIX$hash" ] || { echo "kernelrelease $rel" >&2; exit 1; }
+# must match the stock kernel exactly (vendor modules are vermagic-checked against it)
+want=$(python3 -I "$here/kinfo.py" release "$boot")
+[ "$rel" = "$want" ] || { echo "kernelrelease $rel != stock $want" >&2; exit 1; }
 "${M[@]}" -j"${JOBS:-$(nproc)}" Image 2>&1 | tee out/build.log | grep -E 'version: |error:|Image  is ready' || true
 grep -q "version: $SUKISU_EXPECTED_VERSION " out/build.log || { echo "KSU version not $SUKISU_EXPECTED_VERSION" >&2; exit 1; }
 [ -f out/arch/arm64/boot/Image ] && [ -f out/Module.symvers ] || { echo "build failed" >&2; exit 1; }
